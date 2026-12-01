@@ -1,20 +1,38 @@
-import { ArrowUp } from 'lucide-react';
-import { useState } from 'react';
+import {
+    ArrowUp,
+    FileText,
+    Paperclip,
+    Sparkles,
+    Square,
+    X,
+    Zap,
+} from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 
 export function Composer({
     onSend,
+    onStop,
     busy,
+    smart,
+    onSmartChange,
 }: {
-    onSend: (message: string) => void;
+    onSend: (text: string, files?: FileList) => void;
+    onStop: () => void;
     busy: boolean;
+    smart: boolean;
+    onSmartChange: (smart: boolean) => void;
 }) {
-    const [message, setMessage] = useState('');
+    const [text, setText] = useState('');
+    const [files, setFiles] = useState<FileList | null>(null);
+    const picker = useRef<HTMLInputElement>(null);
 
     function submit() {
-        if (!message.trim() || busy) return;
-        onSend(message.trim());
-        setMessage('');
+        if ((!text.trim() && !files) || busy) return;
+        onSend(text.trim(), files ?? undefined);
+        setText('');
+        setFiles(null);
+        if (picker.current) picker.current.value = '';
     }
 
     return (
@@ -23,31 +41,102 @@ export function Composer({
                 event.preventDefault();
                 submit();
             }}
-            className="mx-auto mb-4 flex w-full max-w-3xl items-end gap-2 rounded-3xl border bg-background p-2 shadow-sm"
+            className="mx-auto mb-4 w-full max-w-3xl rounded-3xl border bg-background p-2 shadow-sm"
         >
+            {files && (
+                <div className="flex flex-wrap items-center gap-2 p-2">
+                    {Array.from(files).map((file) => (
+                        <span
+                            key={file.name}
+                            className="flex items-center gap-1.5 rounded-lg border px-2 py-1 text-sm"
+                        >
+                            <FileText className="size-4" /> {file.name}
+                        </span>
+                    ))}
+                    <button
+                        type="button"
+                        aria-label="Remove files"
+                        onClick={() => setFiles(null)}
+                    >
+                        <X className="size-4" />
+                    </button>
+                </div>
+            )}
             <textarea
                 name="message"
-                value={message}
-                onChange={(event) => setMessage(event.target.value)}
+                value={text}
+                onChange={(event) => setText(event.target.value)}
                 onKeyDown={(event) => {
-                    // Enter sends, shift+Enter starts a new line
+                    // Enter sends, Shift+Enter starts a new line.
                     if (event.key === 'Enter' && !event.shiftKey) {
                         event.preventDefault();
                         submit();
                     }
                 }}
                 rows={1}
-                placeholder="Type your message..."
-                className="field-sizing-content max-h-48 flex-1 resize-none bg-transparent px-3 py-2 outline-none"
+                placeholder="Ask anything"
+                className="field-sizing-content max-h-48 w-full resize-none bg-transparent px-3 py-2 outline-none"
             />
-            <Button
-                type="submit"
-                size="icon"
-                className="rounded-full"
-                disabled={!message.trim()}
-            >
-                <ArrowUp />
-            </Button>
+            <div className="flex items-center gap-2">
+                <input
+                    ref={picker}
+                    type="file"
+                    name="files"
+                    multiple
+                    accept="image/*,application/pdf"
+                    className="hidden"
+                    onChange={(event) =>
+                        setFiles(
+                            event.target.files?.length
+                                ? event.target.files
+                                : null,
+                        )
+                    }
+                />
+                <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="rounded-full"
+                    aria-label="Attach files"
+                    onClick={() => picker.current?.click()}
+                >
+                    <Paperclip />
+                </Button>
+                <button
+                    type="button"
+                    onClick={() => onSmartChange(!smart)}
+                    className="flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm text-muted-foreground hover:bg-muted"
+                >
+                    {smart ? (
+                        <Sparkles className="size-4" />
+                    ) : (
+                        <Zap className="size-4" />
+                    )}
+                    {smart ? 'Smart' : 'Fast'}
+                </button>
+                {busy ? (
+                    <Button
+                        type="button"
+                        size="icon"
+                        className="ml-auto rounded-full"
+                        aria-label="Stop"
+                        onClick={onStop}
+                    >
+                        <Square className="fill-current" />
+                    </Button>
+                ) : (
+                    <Button
+                        type="submit"
+                        size="icon"
+                        className="ml-auto rounded-full"
+                        aria-label="Send"
+                        disabled={!text.trim() && !files}
+                    >
+                        <ArrowUp />
+                    </Button>
+                )}
+            </div>
         </form>
     );
 }
