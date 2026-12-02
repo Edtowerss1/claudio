@@ -46,7 +46,7 @@ class Weather implements Tool
             'place' => "{$place['name']}, {$place['country']}",
             'now' => $weather['current'],
             'today' => $weather['daily'],
-        ]);
+        ], JSON_THROW_ON_ERROR);
     }
 
     /**

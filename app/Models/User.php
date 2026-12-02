@@ -7,10 +7,10 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
-use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * @property int $id
@@ -47,9 +47,14 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get the conversations for the user.
+     *
+     * @return MorphMany<Conversation, $this>
      */
     public function conversations(): MorphMany
     {
-        return $this->morphMany(Conversation::class, 'participant');
+        /** @var MorphMany<Conversation, $this> */
+        $conversations = $this->morphMany(Conversation::class, 'participant');
+
+        return $conversations;
     }
 }
