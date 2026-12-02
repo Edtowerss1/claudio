@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Chat\StartConversation;
 use App\Ai\Agents\Assistant;
 use App\Ai\Agents\SmartAssistant;
 use App\Ai\Agents\TitleWriter;
-use App\Models\Conversation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -70,7 +70,7 @@ class ChatController extends Controller
     /**
      * Stream the assistant's answer for the next message in a conversation.
      */
-    public function stream(Request $request): StreamableAgentResponse
+    public function stream(Request $request, StartConversation $startConversation): StreamableAgentResponse
     {
         $request->validate([
             'id' => ['required', 'uuid'],
@@ -81,28 +81,17 @@ class ChatController extends Controller
         $user = $request->user();
         $content = $chat->message()?->content;
 
-        /** @var Conversation|null $conversation */
-        $conversation = Conversation::find($request->id);
+        $conversation = $startConversation->handle($user, $request->id, $content);
 
-        // Ensure the conversation belongs to the authenticated user.
-        abort_if($conversation && ! $conversation->participant->is($user), 403);
-
-        $isNewConversation = $conversation === null;
-
-        if ($isNewConversation) {
-            /** @var Conversation $conversation */
-            $conversation = $user->conversations()->create([
-                'id' => $request->id,
-                'title' => Str::limit($content ?? 'New Conversation', 40),
-            ]);
-        }
+        // Only the first answer of a new chat gets a generated title.
+        $needsTitle = $conversation->wasRecentlyCreated;
 
         return $this->agentFor($request)
             ->continue($conversation->id, as: $user)
             ->stream($chat)
-            ->then(function () use ($isNewConversation, $conversation, $content) {
-                // First answer done: name the chat. If that fails, keep the old title.
-                if ($isNewConversation && $content) {
+            ->then(function () use ($needsTitle, $conversation, $content) {
+                // If naming the chat fails, keep the title it already has.
+                if ($needsTitle && $content) {
                     rescue(fn () => $conversation->update([
                         'title' => Str::limit((new TitleWriter)->prompt($content)->text, 60),
                     ]));
