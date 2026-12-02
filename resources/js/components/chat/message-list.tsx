@@ -1,11 +1,17 @@
 import type { ChatStatus, UIMessage } from 'ai';
 import { RotateCcw } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { ErrorNote } from '@/components/chat/error-note';
-import { Markdown } from '@/components/chat/markdown';
 import { Thinking } from '@/components/chat/thinking';
 import { ToolCalls } from '@/components/chat/tool-calls';
 import { UserMessage } from '@/components/chat/user-message';
+
+// The markdown renderer pulls in a parser and the syntax highlighter with it.
+const Markdown = lazy(() =>
+    import('@/components/chat/markdown').then((module) => ({
+        default: module.Markdown,
+    })),
+);
 
 // A message is made of parts: text, files, sources... For now, the text.
 function textOf(message: UIMessage) {
@@ -41,7 +47,15 @@ export function MessageList({
                     ) : (
                         <div key={message.id} className="flex flex-col gap-3">
                             <ToolCalls message={message} />
-                            <Markdown>{textOf(message)}</Markdown>
+                            <Suspense
+                                fallback={
+                                    <p className="whitespace-pre-wrap">
+                                        {textOf(message)}
+                                    </p>
+                                }
+                            >
+                                <Markdown>{textOf(message)}</Markdown>
+                            </Suspense>
                         </div>
                     ),
                 )}
