@@ -60,9 +60,8 @@ class ChatController extends Controller
      */
     public function destroy(Request $request, string $conversation): RedirectResponse
     {
-        $conversation = $request->user()->conversations()->findOrFail($conversation);
-        $conversation->messages()->delete();
-        $conversation->delete();
+        // The model deletes the messages too, so nothing is left orphaned.
+        $request->user()->conversations()->findOrFail($conversation)->delete();
 
         return to_route('chat.index');
     }

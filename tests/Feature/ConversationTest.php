@@ -4,6 +4,7 @@ use App\Ai\Agents\Assistant;
 use App\Ai\Agents\TitleWriter;
 use App\Models\Conversation;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 function say(string $id, string $message): array
@@ -67,7 +68,8 @@ test('you can rename and delete your chat, but not anyone else\'s', function () 
     expect(Conversation::find($id)->title)->toBe('Arusha plans');
 
     $this->actingAs($owner)->delete("/chat/{$id}")->assertRedirect('/chat');
-    expect(Conversation::find($id))->toBeNull();
+    expect(Conversation::find($id))->toBeNull()
+        ->and(DB::table('agent_conversation_messages')->where('conversation_id', $id)->count())->toBe(0);
 });
 
 test('nobody else can open, see or continue your conversation', function () {
