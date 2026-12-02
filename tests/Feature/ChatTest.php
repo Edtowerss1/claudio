@@ -104,3 +104,13 @@ test('smart mode is rejected when it is not a boolean', function () {
         ->assertUnprocessable()
         ->assertJsonValidationErrors('smart');
 });
+
+test('the shipped config gives smart mode a model of its own', function () {
+    // No config() override here on purpose: the point is to catch a real .env
+    // or .env.example where smartest quietly points at the default model.
+    $fast = config('ai.providers.gemini.models.text.default');
+    $smart = config('ai.providers.gemini.models.text.smartest');
+
+    expect($smart)->toBeString()->not->toBe('')
+        ->and($smart)->not->toBe($fast);
+});
