@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Ai\Agents\Assistant;
+use App\Ai\Agents\SmartAssistant;
 use App\Ai\Agents\TitleWriter;
 use App\Models\Conversation;
 use Illuminate\Http\RedirectResponse;
@@ -71,7 +72,10 @@ class ChatController extends Controller
      */
     public function stream(Request $request): StreamableAgentResponse
     {
-        $request->validate(['id' => ['required', 'uuid']]);
+        $request->validate([
+            'id' => ['required', 'uuid'],
+            'smart' => ['sometimes', 'boolean'],
+        ]);
 
         $chat = Vercel::chat($request);
         $user = $request->user();
@@ -93,7 +97,7 @@ class ChatController extends Controller
             ]);
         }
 
-        return (new Assistant)
+        return $this->agentFor($request)
             ->continue($conversation->id, as: $user)
             ->stream($chat)
             ->then(function () use ($isNewConversation, $conversation, $content) {
@@ -105,5 +109,13 @@ class ChatController extends Controller
                 }
             })
             ->usingVercelDataProtocol($chat->messageId());
+    }
+
+    /**
+     * Pick the assistant mode the user asked for: Fast (default) or Smart.
+     */
+    protected function agentFor(Request $request): Assistant
+    {
+        return $request->boolean('smart') ? new SmartAssistant : new Assistant;
     }
 }
