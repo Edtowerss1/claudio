@@ -82,6 +82,19 @@ test('smart mode answers with the smartest model', function () {
     );
 });
 
+test('each mode really points at a different Gemini model', function () {
+    config(['ai.providers.gemini.models.text.smartest' => 'gemini-smart-x']);
+
+    $providers = fn (bool $smart) => (new ReflectionMethod(Assistant::class, 'provider'))
+        ->invoke(new Assistant(isSmartest: $smart));
+
+    expect($providers(false)['gemini'])->toBeNull()
+        ->and($providers(true)['gemini'])->toBe('gemini-smart-x');
+
+    // The backup provider must stay on its own default, never the smart model.
+    expect($providers(true)['gemini-backup'])->toBeNull();
+});
+
 test('smart mode is rejected when it is not a boolean', function () {
     $payload = firstMessage();
     $payload['smart'] = 'maybe';
