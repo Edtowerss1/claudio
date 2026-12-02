@@ -13,7 +13,8 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    // The app is Claudio; keep the fallback in sync with .env.example's APP_NAME.
+    'name' => env('APP_NAME', 'Claudio'),
 
     /*
     |--------------------------------------------------------------------------

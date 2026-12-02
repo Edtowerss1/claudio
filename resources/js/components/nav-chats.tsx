@@ -19,7 +19,7 @@ export function NavChats() {
     }
 
     return (
-        <SidebarGroup>
+        <SidebarGroup className="min-h-0 flex-1 overflow-y-auto">
             <SidebarGroupLabel>Chats</SidebarGroupLabel>
             <SidebarMenu>
                 {conversations.map((conversation) => (

@@ -3,11 +3,10 @@
 use App\Http\Controllers\ChatController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+// Claudio has one page: the chat. Signed-out visitors are sent to log in.
+Route::redirect('/', '/chat')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
-
     Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
 
     Route::post('chat/stream', [ChatController::class, 'stream'])
