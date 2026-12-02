@@ -105,6 +105,45 @@ test('smart mode is rejected when it is not a boolean', function () {
         ->assertJsonValidationErrors('smart');
 });
 
+test('attachment restrictions are enforced by the server', function () {
+    $payload = firstMessage();
+    $file = [
+        'type' => 'file',
+        'mediaType' => 'image/png',
+        'url' => 'data:image/png;base64,QQ==',
+    ];
+    $payload['messages'][0]['parts'] = [
+        ...$payload['messages'][0]['parts'],
+        ...array_fill(0, 6, $file),
+    ];
+
+    $this->actingAs(User::factory()->create())
+        ->postJson('/chat/stream', $payload)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('messages.0.parts');
+});
+
+test('attachments must be inline data and no larger than five megabytes', function () {
+    $payload = firstMessage();
+    $payload['messages'][0]['parts'][] = [
+        'type' => 'file',
+        'mediaType' => 'image/png',
+        'url' => 'https://example.com/image.png',
+    ];
+
+    $this->actingAs(User::factory()->create())
+        ->postJson('/chat/stream', $payload)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('messages.0.parts.1.url');
+
+    $payload['messages'][0]['parts'][1]['url'] = 'data:image/png;base64,'.base64_encode(str_repeat('x', 5 * 1024 * 1024 + 1));
+
+    $this->actingAs(User::factory()->create())
+        ->postJson('/chat/stream', $payload)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('messages.0.parts.1.url');
+});
+
 test('the shipped config gives smart mode a model of its own', function () {
     // No config() override here on purpose: the point is to catch a real .env
     // or .env.example where smartest quietly points at the default model.

@@ -41,10 +41,11 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            // Every chat is listed in the sidebar, newest first. Only the two
+            // columns the sidebar needs are loaded.
             'conversations' => fn () => $request->user()
                 ?->conversations()
                 ->latest('updated_at')
-                ->limit(20)
                 ->get(['id', 'title']) ?? [],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

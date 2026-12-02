@@ -37,6 +37,14 @@ test('a conversation without a first message gets a default title', function () 
     expect($conversation->title)->toBe('New Conversation');
 });
 
+test('a long first message is cut to the one title length every path uses', function () {
+    $user = User::factory()->create();
+
+    $conversation = (new StartConversation)->handle($user, (string) Str::uuid7(), str_repeat('a', 300));
+
+    expect($conversation->title)->toHaveLength(Conversation::TITLE_MAX_LENGTH);
+});
+
 test('somebody else\'s conversation is off limits', function () {
     $stranger = User::factory()->create();
     $theirs = $stranger->conversations()->create(['id' => (string) Str::uuid7(), 'title' => 'Theirs']);

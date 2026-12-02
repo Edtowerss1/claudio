@@ -4,7 +4,6 @@ namespace App\Actions\Chat;
 
 use App\Models\Conversation;
 use App\Models\User;
-use Illuminate\Support\Str;
 
 /**
  * Resolve the conversation a message belongs to, creating it on the first message.
@@ -23,7 +22,7 @@ class StartConversation
 
         return $conversation ?? $user->conversations()->create([
             'id' => $id,
-            'title' => Str::limit($firstMessage ?? 'New Conversation', 40),
+            'title' => Conversation::fitTitle($firstMessage ?? 'New Conversation'),
         ]);
     }
 }

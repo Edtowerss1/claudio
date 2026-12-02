@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Actions\Chat\StartConversation;
 use App\Ai\Agents\Assistant;
 use App\Ai\Agents\TitleWriter;
+use App\Models\Conversation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Validator;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Ai\Responses\StreamableAgentResponse;
@@ -48,7 +50,7 @@ class ChatController extends Controller
     public function update(Request $request, string $conversation): RedirectResponse
     {
         $request->user()->conversations()->findOrFail($conversation)->update(
-            $request->validate(['title' => ['required', 'string', 'max:100']])
+            $request->validate(['title' => ['required', 'string', 'max:'.Conversation::TITLE_MAX_LENGTH]])
         );
 
         return back();
@@ -70,10 +72,18 @@ class ChatController extends Controller
      */
     public function stream(Request $request, StartConversation $startConversation): StreamableAgentResponse
     {
-        $request->validate([
+        $validator = validator($request->all(), [
             'id' => ['required', 'uuid'],
             'smart' => ['sometimes', 'boolean'],
+            'messages' => ['required', 'array', 'min:1'],
+            'messages.*' => ['required', 'array'],
+            'messages.*.role' => ['required', 'in:user,assistant'],
+            'messages.*.parts' => ['required', 'array'],
+            'messages.*.parts.*' => ['required', 'array'],
+            'messages.*.parts.*.type' => ['required', 'string'],
         ]);
+        $validator->after(fn (Validator $validator) => $this->validateAttachments($validator, $request));
+        $validator->validate();
 
         $chat = Vercel::chat($request);
         $user = $request->user();
@@ -96,7 +106,7 @@ class ChatController extends Controller
                 // If naming the chat fails, keep the title it already has.
                 if ($needsTitle && $content) {
                     rescue(fn () => $conversation->update([
-                        'title' => Str::limit((new TitleWriter)->prompt($content)->text, 60),
+                        'title' => Conversation::fitTitle((new TitleWriter)->prompt($content)->text),
                     ]));
                 }
             })
@@ -109,5 +119,64 @@ class ChatController extends Controller
     protected function agentFor(Request $request): Assistant
     {
         return new Assistant(isSmartest: $request->boolean('smart'));
+    }
+
+    /**
+     * The browser checks are for a friendly UX; enforce the same limits at the
+     * endpoint because requests can bypass the composer.
+     */
+    private function validateAttachments(Validator $validator, Request $request): void
+    {
+        $maxFiles = 5;
+        $maxFileBytes = 5 * 1024 * 1024;
+        $acceptedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'];
+        $messages = $request->input('messages', []);
+
+        if (! is_array($messages)) {
+            return;
+        }
+
+        foreach ($messages as $messageIndex => $message) {
+            if (! is_array($message) || ! is_array($message['parts'] ?? null)) {
+                continue;
+            }
+
+            $files = array_filter(
+                $message['parts'],
+                fn ($part) => is_array($part) && ($part['type'] ?? null) === 'file',
+            );
+
+            if (count($files) > $maxFiles) {
+                $validator->errors()->add("messages.{$messageIndex}.parts", "Attach up to {$maxFiles} files.");
+            }
+
+            foreach ($files as $partIndex => $file) {
+                $attribute = "messages.{$messageIndex}.parts.{$partIndex}";
+                $mediaType = $file['mediaType'] ?? null;
+                $url = $file['url'] ?? null;
+
+                if (! is_string($mediaType) || ! in_array($mediaType, $acceptedTypes, true)) {
+                    $validator->errors()->add("{$attribute}.mediaType", 'This file type is not supported.');
+
+                    continue;
+                }
+
+                $pattern = '~\Adata:'.preg_quote($mediaType, '~').';base64,([A-Za-z0-9+/]*={0,2})\z~';
+
+                if (! is_string($url) || preg_match($pattern, $url, $matches) !== 1) {
+                    $validator->errors()->add("{$attribute}.url", 'The file data is invalid.');
+
+                    continue;
+                }
+
+                $contents = base64_decode($matches[1], true);
+
+                if ($contents === false || strlen($contents) === 0) {
+                    $validator->errors()->add("{$attribute}.url", 'The file must not be empty.');
+                } elseif (strlen($contents) > $maxFileBytes) {
+                    $validator->errors()->add("{$attribute}.url", 'Each file must be 5 MB or smaller.');
+                }
+            }
+        }
     }
 }

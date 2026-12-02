@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Ai\Models\Conversation as AiConversation;
 use Laravel\Ai\Models\ConversationMessage;
 
@@ -18,6 +19,20 @@ use Laravel\Ai\Models\ConversationMessage;
  */
 class Conversation extends AiConversation
 {
+    /**
+     * The longest title a chat can have, whatever puts it there: the first
+     * message, the AI title writer, or the user renaming the chat.
+     */
+    public const TITLE_MAX_LENGTH = 100;
+
+    /**
+     * Make a title fit in TITLE_MAX_LENGTH characters.
+     */
+    public static function fitTitle(string $title): string
+    {
+        return Str::limit($title, self::TITLE_MAX_LENGTH, '');
+    }
+
     /**
      * The "booted" method of the model: a chat never outlives its messages.
      */
