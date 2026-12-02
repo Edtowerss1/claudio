@@ -15,11 +15,15 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        if (! app()->isLocal()) {
+            return;
+        }
 
+        // A ready-made account for local work; never use it outside development.
         User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',
+            'password' => 'Claudio-Local-2026!',
         ]);
     }
 }

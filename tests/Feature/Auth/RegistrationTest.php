@@ -16,8 +16,8 @@ test('new users can register', function () {
     $response = $this->post(route('register.store'), [
         'name' => 'Test User',
         'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'password' => 'Valid-Passw0rd!23',
+        'password_confirmation' => 'Valid-Passw0rd!23',
     ]);
 
     $this->assertAuthenticated();

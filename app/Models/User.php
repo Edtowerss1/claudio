@@ -34,6 +34,19 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasFactory, Notifiable;
 
     /**
+     * The "booted" method of the model: a chat never outlives its owner.
+     *
+     * Conversations are related through a polymorphic participant rather than a
+     * foreign key, so the database does not cascade for us.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (User $user) {
+            $user->conversations()->get()->each->delete();
+        });
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
