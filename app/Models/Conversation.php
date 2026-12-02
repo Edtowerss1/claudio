@@ -50,4 +50,17 @@ class Conversation extends AiConversation
             $this->messages()->orderByDesc('id')->limit($count)->select('id'),
         )->delete();
     }
+
+    /**
+     * Forget every message past the first $count of them.
+     *
+     * Used by "Try again": the first messages are kept and the last answer is dropped.
+     */
+    public function keepFirst(int $count): void
+    {
+        $this->messages()->whereNotIn(
+            'id',
+            $this->messages()->orderBy('id')->limit($count)->select('id'),
+        )->delete();
+    }
 }

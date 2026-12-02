@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Actions\Chat\StartConversation;
 use App\Ai\Agents\Assistant;
-use App\Ai\Agents\SmartAssistant;
 use App\Ai\Agents\TitleWriter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -82,6 +81,11 @@ class ChatController extends Controller
 
         $conversation = $startConversation->handle($user, $request->id, $content);
 
+        // Try again: forget the last answer so it can be regenerated.
+        if ($request->input('trigger') === 'regenerate-message') {
+            $conversation->keepFirst(count($request->input('messages', [])) - 1);
+        }
+
         // Only the first answer of a new chat gets a generated title.
         $needsTitle = $conversation->wasRecentlyCreated;
 
@@ -104,6 +108,6 @@ class ChatController extends Controller
      */
     protected function agentFor(Request $request): Assistant
     {
-        return $request->boolean('smart') ? new SmartAssistant : new Assistant;
+        return new Assistant(isSmartest: $request->boolean('smart'));
     }
 }

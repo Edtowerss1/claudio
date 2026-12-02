@@ -1,10 +1,10 @@
 <?php
 
 use App\Ai\Agents\Assistant;
-use App\Ai\Agents\SmartAssistant;
 use App\Ai\Agents\TitleWriter;
 use App\Models\User;
 use Illuminate\Support\Str;
+use Laravel\Ai\Prompts\AgentPrompt;
 
 beforeEach(fn () => TitleWriter::fake(['Meeting Edwin']));
 
@@ -55,7 +55,7 @@ test('an answer streams back', function () {
     Assistant::assertPrompted('Hello!');
 });
 
-test('fast mode is the default and uses the fast assistant', function () {
+test('fast mode is the default', function () {
     Assistant::fake(['Fast answer']);
 
     $this->actingAs(User::factory()->create())
@@ -63,11 +63,13 @@ test('fast mode is the default and uses the fast assistant', function () {
         ->streamedContent();
 
     Assistant::assertPrompted('Be quick');
-    SmartAssistant::assertNeverPrompted();
+    Assistant::assertNotPrompted(
+        fn (AgentPrompt $prompt) => $prompt->agent->isSmartest
+    );
 });
 
-test('smart mode answers with the smart assistant', function () {
-    SmartAssistant::fake(['Smart answer']);
+test('smart mode answers with the smartest model', function () {
+    Assistant::fake(['Smart answer']);
 
     $response = $this->actingAs(User::factory()->create())
         ->post('/chat/stream', [...firstMessage('Think hard'), 'smart' => true]);
@@ -75,8 +77,9 @@ test('smart mode answers with the smart assistant', function () {
     $response->assertOk();
     expect($response->streamedContent())->toContain('"delta":"Smart"');
 
-    SmartAssistant::assertPrompted('Think hard');
-    Assistant::assertNeverPrompted();
+    Assistant::assertPrompted(
+        fn (AgentPrompt $prompt) => $prompt->agent->isSmartest
+    );
 });
 
 test('smart mode is rejected when it is not a boolean', function () {

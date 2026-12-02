@@ -72,6 +72,19 @@ test('you can rename and delete your chat, but not anyone else\'s', function () 
         ->and(DB::table('agent_conversation_messages')->where('conversation_id', $id)->count())->toBe(0);
 });
 
+test('try again replaces the last answer', function () {
+    Assistant::fake(['First answer', 'Better answer']);
+    $user = User::factory()->create();
+    $id = (string) Str::uuid7();
+    $firstMessage = say($id, 'Hi, I am Edwin!');
+    $this->actingAs($user)->post('/chat/stream', $firstMessage)->streamedContent();
+
+    $this->post('/chat/stream', [...$firstMessage, 'trigger' => 'regenerate-message'])->streamedContent();
+
+    $messages = Conversation::find($id)->messages()->orderBy('id')->pluck('content');
+    expect($messages->all())->toBe(['Hi, I am Edwin!', 'Better answer']);
+});
+
 test('nobody else can open, see or continue your conversation', function () {
     Assistant::fake(['Hello Edwin!']);
     $id = (string) Str::uuid7();
