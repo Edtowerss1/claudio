@@ -39,28 +39,17 @@ class Conversation extends AiConversation
     }
 
     /**
-     * Forget every message but the newest $count of them.
+     * Forget every message but $count of them, counted from the oldest.
      *
-     * Message ids are UUIDv7, so ordering by id is ordering by time.
+     * Message ids are UUIDv7, so ordering by id is ordering by time. Keeping the
+     * first ones drops the last answer, which is what "Try again" needs; pass
+     * the newest ones instead to trim older history.
      */
-    public function keepLatest(int $count): void
+    public function keepMessages(int $count, bool $newest = false): void
     {
         $this->messages()->whereNotIn(
             'id',
-            $this->messages()->orderByDesc('id')->limit($count)->select('id'),
-        )->delete();
-    }
-
-    /**
-     * Forget every message past the first $count of them.
-     *
-     * Used by "Try again": the first messages are kept and the last answer is dropped.
-     */
-    public function keepFirst(int $count): void
-    {
-        $this->messages()->whereNotIn(
-            'id',
-            $this->messages()->orderBy('id')->limit($count)->select('id'),
+            $this->messages()->orderBy('id', $newest ? 'desc' : 'asc')->limit($count)->select('id'),
         )->delete();
     }
 }

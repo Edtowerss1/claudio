@@ -29,20 +29,30 @@ function conversationWithMessages(int $count): Conversation
     return $conversation;
 }
 
-test('keepLatest forgets the oldest messages and keeps the newest ones', function () {
+test('keepMessages keeps the first messages by default', function () {
     $conversation = conversationWithMessages(6);
 
-    $conversation->keepLatest(2);
+    $conversation->keepMessages(2);
+
+    $remaining = $conversation->messages()->orderBy('id')->pluck('content')->all();
+
+    expect($remaining)->toBe(['Message 1', 'Message 2']);
+});
+
+test('keepMessages can keep the newest messages instead', function () {
+    $conversation = conversationWithMessages(6);
+
+    $conversation->keepMessages(2, newest: true);
 
     $remaining = $conversation->messages()->orderBy('id')->pluck('content')->all();
 
     expect($remaining)->toBe(['Message 5', 'Message 6']);
 });
 
-test('keepLatest leaves a short conversation untouched', function () {
+test('keepMessages leaves a short conversation untouched', function () {
     $conversation = conversationWithMessages(3);
 
-    $conversation->keepLatest(10);
+    $conversation->keepMessages(10);
 
     expect($conversation->messages()->count())->toBe(3);
 });

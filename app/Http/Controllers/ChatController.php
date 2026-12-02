@@ -83,7 +83,7 @@ class ChatController extends Controller
 
         // Try again: forget the last answer so it can be regenerated.
         if ($request->input('trigger') === 'regenerate-message') {
-            $conversation->keepFirst(count($request->input('messages', [])) - 1);
+            $conversation->keepMessages(count($request->input('messages', [])) - 1);
         }
 
         // Only the first answer of a new chat gets a generated title.
