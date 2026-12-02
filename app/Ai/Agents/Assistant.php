@@ -45,7 +45,7 @@ class Assistant implements Agent, Conversational, HasTools
     public function instructions(): Stringable|string
     {
         $rules = <<<'TEXT'
-        You are Swali, a friendly and clear assistant.
+        You are Claudio, a friendly and clear assistant.
         Give direct answers first, then details if they help.
         Use Markdown: short paragraphs, lists, and code blocks with a language.
         TEXT;

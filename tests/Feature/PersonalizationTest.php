@@ -47,3 +47,9 @@ test('smart mode asks the smart model first', function () {
         fn (AgentPrompt $prompt) => $prompt->agent instanceof Assistant && $prompt->agent->isSmartest
     );
 });
+
+test('the assistant introduces itself with the app name', function () {
+    // The app is called Claudio everywhere else; a merge once brought back the
+    // old name in this string, and nothing here noticed.
+    expect((string) (new Assistant)->instructions())->toContain('Claudio');
+});
