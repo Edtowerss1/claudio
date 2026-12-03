@@ -30,7 +30,7 @@ export function UserMessage({ message }: { message: UIMessage }) {
                 ),
             )}
             {text && (
-                <div className="rounded-3xl bg-muted px-5 py-2.5 whitespace-pre-wrap">
+                <div className="rounded-3xl bg-neutral-200 px-5 py-2.5 whitespace-pre-wrap dark:bg-muted">
                     {text}
                 </div>
             )}
