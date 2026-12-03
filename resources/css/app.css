@@ -19,6 +19,10 @@
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
 
+    --animate-typing-dot: typing-dot 1.4s ease-in-out infinite;
+    --animate-caret: caret-blink 1.1s step-end infinite;
+    --animate-enter: enter-message 0.25s ease-out both;
+
     --color-background: var(--background);
     --color-foreground: var(--foreground);
 
@@ -141,5 +145,62 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+}
+
+/* The "thinking" dots breathe instead of hopping: a calm scale and fade. */
+@keyframes typing-dot {
+    0%,
+    60%,
+    100% {
+        opacity: 0.35;
+        transform: scale(0.75);
+    }
+
+    30% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* The caret that trails the words as they stream in. */
+@keyframes caret-blink {
+    0%,
+    45% {
+        opacity: 1;
+    }
+
+    55%,
+    100% {
+        opacity: 0.15;
+    }
+}
+
+/* Something entering a conversation, without a hard pop. */
+@keyframes enter-message {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Motion is decoration here, so anyone who asks for less gets none of it. */
+@media (prefers-reduced-motion: reduce) {
+    .animate-typing-dot,
+    .animate-caret,
+    .animate-enter,
+    .animate-in,
+    [class*='animate-'] {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+
+    html {
+        scroll-behavior: auto !important;
     }
 }
