@@ -1,10 +1,11 @@
 import type { ChatStatus, UIMessage } from 'ai';
-import { RotateCcw } from 'lucide-react';
+import { ArrowDown, RotateCcw } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ErrorNote } from '@/components/chat/error-note';
 import { Thinking } from '@/components/chat/thinking';
 import { ToolCalls } from '@/components/chat/tool-calls';
 import { UserMessage } from '@/components/chat/user-message';
+import { Button } from '@/components/ui/button';
 
 // The markdown renderer pulls in a parser and the syntax highlighter with it.
 const Markdown = lazy(() =>
@@ -77,60 +78,82 @@ export function MessageList({
         setFollowing(distance <= STICK_TO_BOTTOM_PX);
     }
 
+    // Asked for the end, so jump there and resume following the answer.
+    function backToLatest() {
+        setFollowing(true);
+        end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+
     return (
-        <div
-            ref={scroller}
-            onScroll={onScroll}
-            className="flex-1 overflow-y-auto"
-        >
-            <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
-                {messages.map((message) =>
-                    message.role === 'user' ? (
-                        <UserMessage key={message.id} message={message} />
-                    ) : (
-                        <div
-                            key={message.id}
-                            className="flex animate-enter flex-col gap-3"
-                        >
-                            <ToolCalls message={message} />
-                            <Suspense
-                                fallback={
-                                    <p className="whitespace-pre-wrap">
-                                        {textOf(message)}
-                                    </p>
-                                }
+        <div className="relative min-h-0 flex-1">
+            <div
+                ref={scroller}
+                onScroll={onScroll}
+                className="h-full overflow-y-auto"
+            >
+                <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
+                    {messages.map((message) =>
+                        message.role === 'user' ? (
+                            <UserMessage key={message.id} message={message} />
+                        ) : (
+                            <div
+                                key={message.id}
+                                className="flex animate-enter flex-col gap-3"
                             >
-                                <Markdown
-                                    streaming={
-                                        streaming &&
-                                        message.id === messages.at(-1)?.id
+                                <ToolCalls message={message} />
+                                <Suspense
+                                    fallback={
+                                        <p className="whitespace-pre-wrap">
+                                            {textOf(message)}
+                                        </p>
                                     }
                                 >
-                                    {textOf(message)}
-                                </Markdown>
-                            </Suspense>
-                        </div>
-                    ),
-                )}
-                {status === 'ready' &&
-                    messages.at(-1)?.role === 'assistant' && (
-                        <button
-                            type="button"
-                            onClick={onRegenerate}
-                            className="-mt-4 flex animate-enter items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            <RotateCcw className="size-3.5" /> Try again
-                        </button>
+                                    <Markdown
+                                        streaming={
+                                            streaming &&
+                                            message.id === messages.at(-1)?.id
+                                        }
+                                    >
+                                        {textOf(message)}
+                                    </Markdown>
+                                </Suspense>
+                            </div>
+                        ),
                     )}
-                {/* Sent, but no words back yet. */}
-                {(status === 'submitted' || dotsLeaving) && (
-                    <Thinking leaving={dotsLeaving} />
-                )}
-                {status === 'error' && (
-                    <ErrorNote error={error} onRetry={onRegenerate} />
-                )}
-                <div ref={end} />
+                    {status === 'ready' &&
+                        messages.at(-1)?.role === 'assistant' && (
+                            <button
+                                type="button"
+                                onClick={onRegenerate}
+                                className="-mt-4 flex animate-enter items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                <RotateCcw className="size-3.5" /> Try again
+                            </button>
+                        )}
+                    {/* Sent, but no words back yet. */}
+                    {(status === 'submitted' || dotsLeaving) && (
+                        <Thinking leaving={dotsLeaving} />
+                    )}
+                    {status === 'error' && (
+                        <ErrorNote error={error} onRetry={onRegenerate} />
+                    )}
+                    <div ref={end} />
+                </div>
             </div>
+
+            {/* Only while the reader is up the page, so it never covers the answer. */}
+            {!following && (
+                <Button
+                    type="button"
+                    size="icon"
+                    variant="secondary"
+                    aria-label="Jump to the latest message"
+                    onClick={backToLatest}
+                    className="absolute bottom-4 left-1/2 -translate-x-1/2 animate-enter rounded-full border shadow-md"
+                >
+                    <ArrowDown />
+                </Button>
+            )}
         </div>
     );
 }
