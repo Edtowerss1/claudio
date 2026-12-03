@@ -16,5 +16,5 @@ test('a signed-out visitor is sent on to log in', function () {
     $this->followingRedirects()
         ->get('/')
         ->assertOk()
-        ->assertSee('Log in');
+        ->assertInertia(fn ($page) => $page->component('auth/login'));
 });
