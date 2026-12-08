@@ -101,13 +101,7 @@ export function MessageList({
                                 className="flex animate-enter flex-col gap-3"
                             >
                                 <ToolCalls message={message} />
-                                <Suspense
-                                    fallback={
-                                        <p className="whitespace-pre-wrap">
-                                            {textOf(message)}
-                                        </p>
-                                    }
-                                >
+                                <Suspense fallback={null}>
                                     <Markdown
                                         streaming={
                                             streaming &&
@@ -116,20 +110,21 @@ export function MessageList({
                                     >
                                         {textOf(message)}
                                     </Markdown>
+                                    {status === 'ready' &&
+                                        message.id === messages.at(-1)?.id && (
+                                            <button
+                                                type="button"
+                                                onClick={onRegenerate}
+                                                className="-mt-4 flex animate-enter items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground"
+                                            >
+                                                <RotateCcw className="size-3.5" />{' '}
+                                                Try again
+                                            </button>
+                                        )}
                                 </Suspense>
                             </div>
                         ),
                     )}
-                    {status === 'ready' &&
-                        messages.at(-1)?.role === 'assistant' && (
-                            <button
-                                type="button"
-                                onClick={onRegenerate}
-                                className="-mt-4 flex animate-enter items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground"
-                            >
-                                <RotateCcw className="size-3.5" /> Try again
-                            </button>
-                        )}
                     {/* Sent, but no words back yet. */}
                     {(status === 'submitted' || dotsLeaving) && (
                         <Thinking leaving={dotsLeaving} />
