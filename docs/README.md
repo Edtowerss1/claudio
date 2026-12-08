@@ -44,7 +44,7 @@ ChatController@stream
    ├─ elige Fast o Smart → Assistant ──────► Gemini principal
    │                          │                  └─ si falla: Gemini de respaldo
    │                          └─ herramientas ──► Weather → Open-Meteo
-   ├─ al terminar: TitleWriter pone título ──► Gemini (modelo barato)
+   ├─ al terminar: encola GenerateConversationTitle ──► cola → TitleWriter ──► Gemini (barato)
    └─ responde en trocitos (streaming)
    ▼
 chat.tsx pinta la respuesta y refresca la barra lateral

@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Chat\StartConversation;
 use App\Ai\Agents\Assistant;
-use App\Ai\Agents\TitleWriter;
+use App\Jobs\GenerateConversationTitle;
 use App\Models\Conversation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -103,11 +103,14 @@ class ChatController extends Controller
             ->continue($conversation->id, as: $user)
             ->stream($chat)
             ->then(function () use ($needsTitle, $conversation, $content) {
-                // If naming the chat fails, keep the title it already has.
+                // Naming the chat is best-effort: the answer is already on its way,
+                // so a queue outage must not turn a good response into an error.
                 if ($needsTitle && $content) {
-                    rescue(fn () => $conversation->update([
-                        'title' => Conversation::fitTitle((new TitleWriter)->prompt($content)->text),
-                    ]));
+                    rescue(fn () => GenerateConversationTitle::dispatch(
+                        $conversation->id,
+                        $content,
+                        $conversation->title,
+                    ));
                 }
             })
             ->usingVercelDataProtocol($chat->messageId());

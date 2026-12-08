@@ -2,7 +2,9 @@
 
 use App\Ai\Agents\Assistant;
 use App\Ai\Agents\TitleWriter;
+use App\Jobs\GenerateConversationTitle;
 use App\Models\User;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Laravel\Ai\Prompts\AgentPrompt;
 
@@ -53,6 +55,59 @@ test('an answer streams back', function () {
         ->toContain('"delta":" can"');
 
     Assistant::assertPrompted('Hello!');
+});
+
+test('a new conversation queues title generation after streaming', function () {
+    Queue::fake();
+    Assistant::fake(['Hello! How can I help you today?']);
+    $payload = firstMessage();
+
+    $this->actingAs(User::factory()->create())
+        ->post('/chat/stream', $payload)
+        ->streamedContent();
+
+    Queue::assertPushed(
+        GenerateConversationTitle::class,
+        fn (GenerateConversationTitle $job) => $job->conversationId === $payload['id']
+            && $job->message === 'Hello!'
+            && $job->draftTitle === 'Hello!',
+    );
+});
+
+test('the title job updates the draft title', function () {
+    $conversation = User::factory()->create()->conversations()->create([
+        'id' => (string) Str::uuid7(),
+        'title' => 'Draft title',
+    ]);
+
+    (new GenerateConversationTitle($conversation->id, 'Hello!', 'Draft title'))->handle();
+
+    expect($conversation->fresh()->title)->toBe('Meeting Edwin');
+});
+
+test('the title job keeps the draft when the writer returns nothing', function () {
+    TitleWriter::fake(['']);
+
+    $conversation = User::factory()->create()->conversations()->create([
+        'id' => (string) Str::uuid7(),
+        'title' => 'Draft title',
+    ]);
+
+    (new GenerateConversationTitle($conversation->id, 'Hello!', 'Draft title'))->handle();
+
+    expect($conversation->fresh()->title)->toBe('Draft title');
+});
+
+test('the title job does not overwrite a title renamed by the user', function () {
+    $conversation = User::factory()->create()->conversations()->create([
+        'id' => (string) Str::uuid7(),
+        'title' => 'Draft title',
+    ]);
+    $conversation->update(['title' => 'My title']);
+
+    (new GenerateConversationTitle($conversation->id, 'Hello!', 'Draft title'))->handle();
+
+    expect($conversation->fresh()->title)->toBe('My title');
 });
 
 test('fast mode is the default', function () {

@@ -62,11 +62,17 @@ El paquete `laravel/ai` envía la respuesta con el **protocolo Vercel AI Data**,
 entiende de forma nativa. Por eso el texto aparece palabra por palabra y, si hay herramientas,
 ves una etiqueta como "Checked the weather in Arusha".
 
-### 7. Al terminar, se pone el título
+### 7. Al terminar, se encola el título
 
-Solo el **primer** mensaje de un chat nuevo dispara `TitleWriter` (el modelo más barato).
-Escribe un título de 4 a 6 palabras. Si falla, se queda el título provisional. El título final
-nunca pasa de 100 caracteres.
+Solo el **primer** mensaje de un chat nuevo pone en marcha el título. Cuando la respuesta
+termina de transmitirse, `ChatController@stream` encola
+`App\Jobs\GenerateConversationTitle`; el proceso **Cola** (lo arranca `composer dev`, o el
+contenedor `worker` con Docker) llama a `TitleWriter` (el modelo más barato), escribe un título
+de 4 a 6 palabras y lo guarda. El chat no espera a ese trabajo: la respuesta ya se está
+pintando.
+
+Si el trabajo falla, se queda el título provisional (el primer mensaje). El título final nunca
+pasa de 100 caracteres y la cola no pisa un título que hayas cambiado a mano.
 
 ### 8. La barra lateral se refresca
 
@@ -98,15 +104,15 @@ validar tipo, tamaño y contenido en `ChatController@stream`.
 
 ## Dónde tocar cada cosa
 
-| Quiero…                                 | Archivo                                                         |
-| --------------------------------------- | --------------------------------------------------------------- |
-| Cambiar el tono o las reglas de Claudio | `app/Ai/Agents/Assistant.php`                                   |
-| Cambiar la forma del título automático  | `app/Ai/Agents/TitleWriter.php`                                 |
-| Darle una capacidad nueva               | `app/Ai/Tools/` y `Assistant::tools()`                          |
-| Cambiar el límite de mensajes           | `app/Providers/AppServiceProvider.php`                          |
-| Cambiar los modelos                     | `.env`                                                          |
-| Cambiar la pantalla del chat            | `resources/js/pages/chat.tsx` y `resources/js/components/chat/` |
-| Cambiar cómo se guarda una conversación | `app/Models/Conversation.php`                                   |
+| Quiero…                                 | Archivo                                                                    |
+| --------------------------------------- | -------------------------------------------------------------------------- |
+| Cambiar el tono o las reglas de Claudio | `app/Ai/Agents/Assistant.php`                                              |
+| Cambiar la forma del título automático  | `app/Jobs/GenerateConversationTitle.php` y `app/Ai/Agents/TitleWriter.php` |
+| Darle una capacidad nueva               | `app/Ai/Tools/` y `Assistant::tools()`                                     |
+| Cambiar el límite de mensajes           | `app/Providers/AppServiceProvider.php`                                     |
+| Cambiar los modelos                     | `.env`                                                                     |
+| Cambiar la pantalla del chat            | `resources/js/pages/chat.tsx` y `resources/js/components/chat/`            |
+| Cambiar cómo se guarda una conversación | `app/Models/Conversation.php`                                              |
 
 ## Las tablas que importan
 
