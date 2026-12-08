@@ -34,6 +34,8 @@ services:
             - .env
         environment:
             APP_ENV: local
+            APP_DEBUG: 'false'
+            TRUSTED_PROXIES: '*'
             APP_URL: http://localhost:8000
             DB_CONNECTION: pgsql
             DB_HOST: postgres
@@ -52,6 +54,23 @@ services:
                 condition: service_healthy
             redis:
                 condition: service_healthy
+
+    cloudflared:
+        image: cloudflare/cloudflared:latest
+        command:
+            [
+                'tunnel',
+                '--no-autoupdate',
+                '--url',
+                'http://app:8000',
+            ]
+        profiles:
+            - tunnel
+        restart: unless-stopped
+        depends_on:
+            app:
+                condition: service_healthy
+
     worker:
         image: claudio-app:local
         env_file:

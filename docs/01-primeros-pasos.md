@@ -109,6 +109,27 @@ chats). Para ver qué pasa: `docker compose logs -f app worker`.
 La imagen se construye con el código dentro: después de cambiar algo, vuelve a ejecutar
 `docker compose up -d --build`.
 
+### Exponer el entorno para pruebas
+
+Para crear un Quick Tunnel temporal y ver la URL pública:
+
+```bash
+docker compose --profile tunnel up -d cloudflared
+docker compose logs -f cloudflared
+```
+
+La URL `trycloudflare.com` aparece en los logs y cambia al recrear el túnel. Cualquier persona
+con la URL puede llegar a la aplicación y registrarse; comparte solo datos y cuentas de prueba.
+Detén la exposición sin apagar la app con:
+
+```bash
+docker compose --profile tunnel stop cloudflared
+```
+
+Quick Tunnels son para pruebas, no tienen garantía de disponibilidad y añaden la latencia de
+Cloudflare y de la conexión de tu equipo. Para una URL estable o acceso restringido, usa un
+Named Tunnel con Cloudflare Access. Consulta la [documentación de Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
+
 ## Cómo desplegar (resumen)
 
 1. `composer install --no-dev --optimize-autoloader`
