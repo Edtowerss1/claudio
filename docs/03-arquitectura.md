@@ -4,10 +4,10 @@
 
 Claudio tiene dos mitades que se hablan por Inertia:
 
-| Mitad    | Tecnología                      | Carpeta                      |
-| -------- | ------------------------------- | ---------------------------- |
-| Servidor | Laravel 13 + PHP 8.3            | `app/`, `routes/`, `config/` |
-| Pantalla | React 19 + TypeScript + Inertia | `resources/js/`              |
+| Mitad    | Tecnología                               | Carpeta                      |
+| -------- | ---------------------------------------- | ---------------------------- |
+| Servidor | Laravel 13 + PHP 8.3 o superior (Octane) | `app/`, `routes/`, `config/` |
+| Pantalla | React 19 + TypeScript + Inertia          | `resources/js/`              |
 
 Inertia es "el pegamento": tú navegas como en una app normal, pero cada página es un
 componente de React que recibe datos del servidor. No hay que escribir una API para cada
@@ -16,6 +16,7 @@ pantalla.
 | Pieza             | Para qué                                                                            |
 | ----------------- | ----------------------------------------------------------------------------------- |
 | `laravel/ai`      | Hablar con Gemini: agentes, herramientas, streaming.                                |
+| `laravel/octane`  | Sirve la app con FrankenPHP (el servidor de `composer dev` y del Dockerfile).       |
 | Laravel Fortify   | Registro, login, reseteo de contraseña, verificación de email.                      |
 | Laravel Wayfinder | Genera `resources/js/routes/` para que el frontend llame a las rutas por su nombre. |
 | Vercel AI SDK     | `useChat` en el navegador: envía mensajes y pinta la respuesta.                     |
@@ -35,6 +36,7 @@ app/
 │   ├── Controllers/ChatController.php
 │   ├── Controllers/Settings/        ← perfil, seguridad, personalización
 │   └── Middleware/                  ← modo oscuro y datos compartidos de Inertia
+├── Jobs/GenerateConversationTitle.php ← pone título al chat nuevo, en la cola
 ├── Models/Conversation.php          ← un chat
 ├── Models/User.php                  ← una cuenta (incluye "instructions")
 └── Providers/AppServiceProvider.php ← límites de mensajes y regla de contraseña

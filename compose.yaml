@@ -1,0 +1,89 @@
+services:
+    postgres:
+        image: postgres:17-alpine
+        environment:
+            POSTGRES_DB: claudio
+            POSTGRES_USER: claudio
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Agrega POSTGRES_PASSWORD a .env}
+        ports:
+            - '127.0.0.1:5432:5432'
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U claudio -d claudio']
+            interval: 5s
+            timeout: 5s
+            retries: 5
+
+    redis:
+        image: redis:7-alpine
+        ports:
+            - '127.0.0.1:6379:6379'
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 5s
+            timeout: 3s
+            retries: 5
+
+    app:
+        image: claudio-app:local
+        build:
+            context: .
+            target: runtime
+        env_file:
+            - .env
+        environment:
+            APP_ENV: local
+            APP_URL: http://localhost:8000
+            DB_CONNECTION: pgsql
+            DB_HOST: postgres
+            DB_PORT: 5432
+            DB_PASSWORD: ${POSTGRES_PASSWORD}
+            QUEUE_CONNECTION: redis
+            CACHE_STORE: redis
+            SESSION_DRIVER: redis
+            REDIS_CLIENT: phpredis
+            REDIS_HOST: redis
+            REDIS_PORT: 6379
+        ports:
+            - '127.0.0.1:8000:8000'
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+    worker:
+        image: claudio-app:local
+        env_file:
+            - .env
+        environment:
+            APP_ENV: local
+            DB_CONNECTION: pgsql
+            DB_HOST: postgres
+            DB_PORT: 5432
+            DB_PASSWORD: ${POSTGRES_PASSWORD}
+            QUEUE_CONNECTION: redis
+            CACHE_STORE: redis
+            SESSION_DRIVER: redis
+            REDIS_CLIENT: phpredis
+            REDIS_HOST: redis
+            REDIS_PORT: 6379
+        command:
+            [
+                'php',
+                'artisan',
+                'queue:work',
+                'redis',
+                '--sleep=1',
+                '--tries=3',
+                '--timeout=60',
+            ]
+        healthcheck:
+            disable: true
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+volumes:
+    postgres_data:

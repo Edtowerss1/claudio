@@ -34,6 +34,9 @@ Abre <http://localhost:8000> y entra con la cuenta de prueba:
 > Esa cuenta solo existe si cargaste los datos de ejemplo: `php artisan db:seed`.
 > No la uses nunca fuera de tu equipo.
 
+> ¿Prefieres Docker? Hay `Dockerfile` y `compose.yaml`; las instrucciones están en
+> [docs/01 → Primeros pasos](docs/01-primeros-pasos.md#con-docker-opcional).
+
 ## ¿Cómo funciona?
 
 - **Guía rápida y conceptos:** [docs/README.md](docs/README.md)
