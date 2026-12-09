@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => 'Claudio-Local-2026!',
+            'email_verified_at' => now(),
         ]);
     }
 }
